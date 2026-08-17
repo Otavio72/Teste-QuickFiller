@@ -1,0 +1,815 @@
+
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Quick Filler</title>
+</head>
+<body>
+
+    <h1>Quick Filler</h1>
+
+    <button type="button" id="salvarRevisao" style="display: none;">
+        💾 Salvar alterações
+    </button>
+
+    <form method="POST" enctype="multipart/form-data" action="/api/transcrever/">
+        {% csrf_token %}
+
+        <input
+            type="file"
+            name="arquivo"
+            accept=".pdf"
+            required
+        >
+
+        <button type="submit">
+            Enviar PDF
+        </button>
+
+        <div id="downloads" style="display: none;">
+
+            <button type="button" id="baixarJson">
+                📥 JSON
+            </button>
+
+            <button type="button" id="baixarCsv">
+                📥 CSV
+            </button>
+
+            <button type="button" id="baixarXlsx">
+                📥 XLSX
+            </button>
+
+        </div>
+    </form>
+
+    <div
+    id="progresso"
+    style="
+        display: none;
+        margin-top: 15px;
+        padding: 15px;
+        border: 1px solid #ccc;
+        width: 100%;
+        max-width: 600px;
+    "
+>
+    <div id="progressoTexto">
+        📤 Enviando documento...
+    </div>
+
+    <div
+        style="
+            width: 100%;
+            height: 10px;
+            background: #eee;
+            margin-top: 10px;
+        "
+    >
+        <div
+            id="barraProgresso"
+            style="
+                width: 0%;
+                height: 100%;
+                background: #4caf50;
+                transition: width 0.3s;
+            "
+        ></div>
+    </div>
+</div>
+
+<div id="visualizacao" style="display: none; margin-top: 20px;">
+
+    <div style="
+        display: flex;
+        gap: 15px;
+        width: 100%;
+        align-items: flex-start;
+    ">
+
+        <!-- PDF -->
+        <div style="
+            flex: 1;
+            min-width: 0;
+        ">
+
+            <h2>📄 Documento</h2>
+
+            <iframe
+                id="visualizadorPdf"
+                style="
+                    width: 55%;
+                    height: 550px;
+                    border: 1px solid #ccc;
+                "
+            ></iframe>
+
+        </div>
+
+
+        <!-- DADOS -->
+        <div style="
+            flex: 1;
+            min-width: 0;
+            max-width: 950px;
+            height: 550px;
+            overflow: auto;
+        ">
+
+            <h2>📊 Dados extraídos</h2>
+
+            <div id="avisos"></div>
+
+            <div id="resultado"></div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+const form = document.querySelector("form");
+const resultado = document.getElementById("resultado");
+
+const progresso =
+    document.getElementById("progresso");
+
+const progressoTexto =
+    document.getElementById("progressoTexto");
+
+const barraProgresso =
+    document.getElementById("barraProgresso");
+
+let dados = null;
+
+
+
+
+function gerarAvisos(dados) {
+
+    const avisos = document.getElementById("avisos");
+
+    avisos.innerHTML = "";
+
+    dados.pages.forEach(page => {
+
+        // =========================
+        // PAYROLL
+        // =========================
+
+        if (page.fields) {
+
+            if (page.fields.length === 0) {
+
+                const aviso = document.createElement("div");
+
+                aviso.style.padding = "10px";
+                aviso.style.marginBottom = "10px";
+                aviso.style.border = "1px solid orange";
+                aviso.style.backgroundColor = "#fff3cd";
+
+                aviso.textContent =
+                    `⚠️ Página ${page.page}: nenhum lançamento encontrado.`;
+
+                avisos.appendChild(aviso);
+            }
+        }
+
+
+        // =========================
+        // TIME CARD
+        // =========================
+
+        if (page.days) {
+
+            page.days.forEach(day => {
+
+                // Quantidade ímpar de batidas
+                if (day.punches.length % 2 !== 0) {
+
+                    const aviso = document.createElement("div");
+
+                    aviso.style.padding = "10px";
+                    aviso.style.marginBottom = "10px";
+                    aviso.style.border = "1px solid orange";
+                    aviso.style.backgroundColor = "#fff3cd";
+
+                    aviso.textContent =
+                        `⚠️ ${day.date_raw}: quantidade ímpar de batidas.`;
+
+                    avisos.appendChild(aviso);
+                }
+
+            });
+
+
+            // =========================
+            // DATAS NÃO SEQUENCIAIS
+            // =========================
+
+            for (let i = 1; i < page.days.length; i++) {
+
+                const dataAnterior =
+                    new Date(page.days[i - 1].date_raw.split("/").reverse().join("-"));
+
+                const dataAtual =
+                    new Date(page.days[i].date_raw.split("/").reverse().join("-"));
+
+                const diferenca =
+                    (dataAtual - dataAnterior) / (1000 * 60 * 60 * 24);
+
+                if (diferenca !== 1) {
+
+                    const aviso = document.createElement("div");
+
+                    aviso.style.padding = "10px";
+                    aviso.style.marginBottom = "10px";
+                    aviso.style.border = "1px solid orange";
+                    aviso.style.backgroundColor = "#fff3cd";
+
+                    aviso.textContent =
+                        `⚠️ Datas não sequenciais entre ` +
+                        `${page.days[i - 1].date_raw} e ` +
+                        `${page.days[i].date_raw}.`;
+
+                    avisos.appendChild(aviso);
+                }
+            }
+        }
+
+    });
+
+}
+
+
+form.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    progresso.style.display = "block";
+
+    progressoTexto.textContent =
+    "📤 Enviando documento...";
+
+    barraProgresso.style.width = "20%";
+
+    const formData = new FormData(form);
+
+    // =========================
+    // API
+    // =========================
+
+    progressoTexto.textContent =
+    "🔎 Processando documento...";
+
+    barraProgresso.style.width = "40%";
+
+    const resposta = await fetch("/api/transcrever/", {
+        method: "POST",
+        body: formData
+    });
+
+    if (!resposta.ok) {
+
+    const erro = await resposta.json();
+
+    progresso.style.display = "none";
+
+    alert("❌ " + erro.erro);
+
+    return;
+}
+
+const arquivo = formData.get("arquivo");
+
+const urlPdf = URL.createObjectURL(arquivo);
+
+document.getElementById("visualizadorPdf").src = urlPdf;
+
+document.getElementById("visualizacao").style.display = "block";
+
+    dados = await resposta.json();
+
+    progressoTexto.textContent =
+    "📊 Montando resultado...";
+
+    barraProgresso.style.width = "80%";
+    
+    console.log("🔥 RESPOSTA COMPLETA:", dados);
+    console.log("🔥 TIPO:", typeof dados);
+    console.log("🔥 PAGES:", dados.pages);
+
+    gerarAvisos(dados)
+
+    resultado.innerHTML = "";
+
+    
+
+
+    dados.pages.forEach(page => {
+
+        // =========================
+        // PAYROLL
+        // =========================
+
+        if (page.fields) {
+
+            const titulo = document.createElement("h2");
+
+            titulo.textContent =
+                `Página ${page.page} — ${page.month}/${page.year}`;
+
+            resultado.appendChild(titulo);
+
+            const tabela = document.createElement("table");
+
+            tabela.border = "1";
+
+            tabela.dataset.pageIndex =
+                dados.pages.indexOf(page);
+
+            tabela.innerHTML = `
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Descrição</th>
+                        <th>Referência</th>
+                        <th>Valor</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            `;
+
+            const tbody = tabela.querySelector("tbody");
+
+
+            page.fields.forEach((field, index) => {
+
+                const linha = document.createElement("tr");
+
+                linha.dataset.fieldIndex = index;
+
+                linha.innerHTML = `
+                    <td>
+                        <input
+                            type="text"
+                            value="${field.code || ""}"
+                            data-field="code"
+                        >
+                    </td>
+
+                    <td>
+                        <input
+                            type="text"
+                            value="${field.label || ""}"
+                            data-field="label"
+                        >
+                    </td>
+
+                    <td>
+                        <input
+                            type="text"
+                            value="${field.reference || ""}"
+                            data-field="reference"
+                        >
+                    </td>
+
+                    <td>
+                        <input
+                            type="text"
+                            value="${field.value || ""}"
+                            data-field="value"
+                        >
+                    </td>
+                `;
+
+                tbody.appendChild(linha);
+            });
+
+            resultado.appendChild(tabela);
+        }
+
+
+        // =========================
+        // TIME CARD
+        // =========================
+
+        if (page.days) {
+
+            const titulo = document.createElement("h2");
+
+            titulo.textContent =
+                `Página ${page.page}`;
+
+            resultado.appendChild(titulo);
+
+
+            page.days.forEach(day => {
+
+                const tituloDia = document.createElement("h3");
+
+                tituloDia.textContent = day.date_raw;
+
+                resultado.appendChild(tituloDia);
+
+
+                const tabela = document.createElement("table");
+
+                tabela.border = "1";
+
+                tabela.dataset.pageIndex =
+                    dados.pages.indexOf(page);
+
+                tabela.dataset.dayIndex =
+                    page.days.indexOf(day);
+
+
+                tabela.innerHTML = `
+                    <thead>
+                        <tr>
+                            <th>Tipo</th>
+                            <th>Horário</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                `;
+
+                const tbody = tabela.querySelector("tbody");
+
+
+                day.punches.forEach((punch, index) => {
+
+                    const linha = document.createElement("tr");
+
+                    linha.dataset.punchIndex = index;
+
+                    linha.innerHTML = `
+                        <td>
+                            <input
+                                type="text"
+                                value="${punch.kind || ""}"
+                                class="punch-kind"
+                            >
+                        </td>
+
+                        <td>
+                            <input
+                                type="text"
+                                value="${punch.time_hhmm || ""}"
+                                class="punch-time"
+                            >
+                        </td>
+                    `;
+
+                    tbody.appendChild(linha);
+                });
+
+                resultado.appendChild(tabela);
+            });
+        }
+
+
+        document.getElementById(
+            "salvarRevisao"
+        ).style.display = "block";
+
+        document.getElementById(
+            "downloads"
+        ).style.display = "block";
+
+    });
+
+        progressoTexto.textContent =
+    "✅ Processamento concluído!";
+
+    barraProgresso.style.width = "100%";
+
+});
+
+
+document.getElementById(
+    "salvarRevisao"
+).addEventListener("click", function() {
+
+    document.querySelectorAll("table").forEach(tabela => {
+
+        const pageIndex =
+            tabela.dataset.pageIndex;
+
+        if (pageIndex === undefined) {
+            return;
+        }
+
+        const page =
+            dados.pages[Number(pageIndex)];
+
+
+        // =========================
+        // PAYROLL
+        // =========================
+
+        if (page.fields) {
+
+            tabela.querySelectorAll(
+                "tbody tr"
+            ).forEach(linha => {
+
+                const fieldIndex =
+                    linha.dataset.fieldIndex;
+
+                if (fieldIndex === undefined) {
+                    return;
+                }
+
+                const inputs =
+                    linha.querySelectorAll("input");
+
+                page.fields[
+                    Number(fieldIndex)
+                ].code = inputs[0].value;
+
+                page.fields[
+                    Number(fieldIndex)
+                ].label = inputs[1].value;
+
+                page.fields[
+                    Number(fieldIndex)
+                ].reference = inputs[2].value;
+
+                page.fields[
+                    Number(fieldIndex)
+                ].value = inputs[3].value;
+
+            });
+        }
+
+
+        // =========================
+        // TIME CARD
+        // =========================
+
+        if (page.days) {
+
+            const dayIndex =
+                tabela.dataset.dayIndex;
+
+            if (dayIndex === undefined) {
+                return;
+            }
+
+            const day =
+                page.days[Number(dayIndex)];
+
+
+            tabela.querySelectorAll(
+                "tbody tr"
+            ).forEach(linha => {
+
+                const punchIndex =
+                    linha.dataset.punchIndex;
+
+                if (punchIndex === undefined) {
+                    return;
+                }
+
+                const inputs =
+                    linha.querySelectorAll("input");
+
+                const punch =
+                    day.punches[
+                        Number(punchIndex)
+                    ];
+
+                punch.kind =
+                    inputs[0].value;
+
+                punch.time_hhmm =
+                    inputs[1].value;
+
+                punch.time_raw =
+                    inputs[1].value;
+
+            });
+        }
+
+    });
+
+
+    console.log("💾 REVISÃO SALVA!");
+    console.log("🔥 JSON ATUALIZADO:", dados);
+
+
+});
+
+
+document.getElementById(
+    "baixarJson"
+).addEventListener("click", function() {
+
+    const conteudo =
+        JSON.stringify(dados, null, 2);
+
+    const blob = new Blob(
+        [conteudo],
+        {
+            type: "application/json"
+        }
+    );
+
+    const url =
+        URL.createObjectURL(blob);
+
+    const link =
+        document.createElement("a");
+
+    link.href = url;
+
+    link.download =
+        "resultado.json";
+
+    link.click();
+
+    URL.revokeObjectURL(url);
+
+});
+
+
+function escaparCsv(valor) {
+
+    valor =
+        String(valor ?? "");
+
+    return `"${valor.replace(/"/g, '""')}"`;
+
+}
+
+
+document.getElementById(
+    "baixarCsv"
+).addEventListener("click", function() {
+
+    let linhas = [];
+
+    linhas.push(
+        "Página;Ano;Mês;Código;Descrição;Referência;Valor"
+    );
+
+
+    dados.pages.forEach(page => {
+
+        if (!page.fields) {
+            return;
+        }
+
+
+        page.fields.forEach(field => {
+
+            linhas.push([
+                page.page,
+                page.year,
+                page.month,
+                field.code,
+                field.label,
+                field.reference,
+                field.value
+            ]
+                .map(escaparCsv)
+                .join(";")
+            );
+
+        });
+
+    });
+
+
+    const conteudo =
+        "\uFEFF" + linhas.join("\n");
+
+
+    const blob = new Blob(
+        [conteudo],
+        {
+            type: "text/csv;charset=utf-8;"
+        }
+    );
+
+
+    const url =
+        URL.createObjectURL(blob);
+
+
+    const link =
+        document.createElement("a");
+
+    link.href = url;
+
+    link.download =
+        "resultado.csv";
+
+    link.click();
+
+    URL.revokeObjectURL(url);
+
+});
+
+
+function pegarCsrfToken() {
+
+    const cookies =
+        document.cookie.split(";");
+
+
+    for (const cookie of cookies) {
+
+        const [nome, valor] =
+            cookie.trim().split("=");
+
+
+        if (nome === "csrftoken") {
+
+            return decodeURIComponent(valor);
+
+        }
+
+    }
+
+    return null;
+
+}
+
+
+document.getElementById(
+    "baixarXlsx"
+).addEventListener("click", async function() {
+
+    const csrfToken =
+        pegarCsrfToken();
+
+
+    console.log(
+        "🔐 CSRF:",
+        csrfToken
+    );
+
+
+    const resposta = await fetch(
+        "/api/exportar/xlsx/",
+        {
+            method: "POST",
+
+            headers: {
+                "Content-Type":
+                    "application/json",
+
+                "X-CSRFToken":
+                    csrfToken
+            },
+
+            body: JSON.stringify(dados)
+        }
+    );
+
+
+    if (!resposta.ok) {
+
+        console.error(
+            "❌ Erro ao gerar XLSX:",
+            await resposta.text()
+        );
+
+        return;
+
+    }
+
+
+    const blob =
+        await resposta.blob();
+
+
+    const url =
+        URL.createObjectURL(blob);
+
+
+    const link =
+        document.createElement("a");
+
+    link.href = url;
+
+    link.download =
+        "resultado.xlsx";
+
+    link.click();
+
+
+    URL.revokeObjectURL(url);
+
+});
+
+</script>
+
+</body>
+</html>
+
