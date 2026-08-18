@@ -28,12 +28,6 @@ competencias = {}
 
 def converter_time_card_json(bloco, mes):
 
-    print("\n" + "=" * 70)
-    print("🧪 BLOCO RECEBIDO PELO PARSER")
-    print("=" * 70)
-    print(bloco)
-    print("=" * 70)
-
     dias = []
 
     linhas = bloco.splitlines()
@@ -86,7 +80,6 @@ def converter_time_card_json(bloco, mes):
         )
 
         if match:
-
             # salva o dia anterior
             salvar_dia()
 
@@ -99,7 +92,6 @@ def converter_time_card_json(bloco, mes):
                 r"\b\d{2}:\d{2}\b",
                 linha
             )
-
             # remove o horário da jornada
             if horarios:
                 horarios = horarios[1:]
@@ -107,7 +99,6 @@ def converter_time_card_json(bloco, mes):
             horarios_atual.extend(horarios)
 
         else:
-
             # linha continuada do mesmo dia
             horarios = re.findall(
                 r"\b\d{2}:\d{2}\b",
@@ -115,7 +106,6 @@ def converter_time_card_json(bloco, mes):
             )
 
             horarios_atual.extend(horarios)
-
 
     # salva o último dia
     salvar_dia()
@@ -134,7 +124,6 @@ def organizar_competencias(texto_completo):
         return {}
 
     
-
     for indice, data in enumerate(datas):
 
         data_str = re.search(
@@ -152,10 +141,6 @@ def organizar_competencias(texto_completo):
             )
 
         except ValueError:
-
-            print(
-                f"⚠️ Data ignorada pelo OCR: {data_str}"
-            )
 
             continue
     
@@ -196,15 +181,6 @@ def extrair_com_ocr_especial(pagina,numero):
         )
     )
 
-    caminho_debug = f"time_card_3_pagina_{numero}.png"
-
-    imagem_dados.save(caminho_debug)
-
-    print(
-        f"🖼️ OCR especial salvo em: "
-        f"{caminho_debug}"
-    )
-
     texto = pytesseract.image_to_string(
         imagem_dados,
         lang="por"
@@ -221,20 +197,9 @@ def extrair_time_card(arquivo):
         filetype="pdf"
     )
 
-    caminho_saida = "time_card_debug.txt"
-
     texto_completo = ""
 
-    with open(caminho_saida, "w", encoding="utf-8") as arquivo_txt:
-
-        arquivo_txt.write("=" * 70 + "\n")
-        arquivo_txt.write("📄 TRANSCRIÇÃO TIME-CARD\n")
-        arquivo_txt.write("=" * 70 + "\n")
-        arquivo_txt.write(
-            f"📑 Total de páginas: {len(documento)}\n"
-        )
-
-        for numero, pagina in enumerate(documento, start=1):
+    for numero, pagina in enumerate(documento, start=1):
 
             texto = pagina.get_text()
 
@@ -262,34 +227,25 @@ def extrair_time_card(arquivo):
 
             if not possui_indicador:
 
-                print(
-                    f"⚠️ Página {numero} sem indicadores "
-                    "de Time Card. Tentando OCR..."
-                )
-
                 texto = extrair_com_ocr(pagina)
 
             texto_completo += texto + "\n"
 
-        texto_normalizado = texto_completo.upper()
+    texto_normalizado = texto_completo.upper()
 
-        padrao_mes = re.compile(
+    padrao_mes = re.compile(
     r"(?i)(?:MÊS|MES)\s*/\s*ANO\s*:\s*"
     r"(\d{1,2})\s*/\s*(\d{4})"
 )
         
-        competencias_encontradas = list(
+    competencias_encontradas = list(
             padrao_mes.finditer(texto_completo)
         )
 
 
-        #competencias = {}
+ 
 
-        if not competencias_encontradas:
-
-            print(
-                "⚠️ Nenhuma competência encontrada pelo formato normal."
-                )
+    if not competencias_encontradas:
 
             texto_especial_completo = ""
 
@@ -306,19 +262,11 @@ def extrair_time_card(arquivo):
                 texto_especial_completo
             )
 
-        else:
+    else:
 
             competencias = {}
 
-        for indice, competencia in enumerate(competencias_encontradas):
-
-            #mes = competencia.group(1).upper()
-
-            #mes = corrigir_competencia(
-             #   competencia.group(1)
-              #  if competencia.lastindex
-               # else competencia.group(0)
-            #)
+    for indice, competencia in enumerate(competencias_encontradas):
 
             mes = competencia.group(1)
 
@@ -340,8 +288,6 @@ def extrair_time_card(arquivo):
 
             competencias[mes] += "\n" + bloco
 
-
-
             resultado_json = {
                     "pages": []
                 }
@@ -360,9 +306,6 @@ def extrair_time_card(arquivo):
                         "page": numero_pagina,
                         "days": dias
                     })
-
-            print("🔥 JSON FINAL TIME CARD:")
-            print(resultado_json)
 
             return resultado_json
 

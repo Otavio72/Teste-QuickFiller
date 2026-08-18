@@ -2,132 +2,436 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quick Filler</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #f4f6f8;
+            color: #1f2937;
+        }
+
+        .container {
+            width: min(1400px, 94%);
+            margin: 0 auto;
+        }
+
+        header {
+            padding: 32px 0 20px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 32px;
+            color: #173772;
+        }
+
+        .subtitle {
+            margin-top: 8px;
+            color: #6b7280;
+            font-size: 15px;
+        }
+
+        .card {
+            background: #ffffff;
+            border: 1px solid #e1e5ea;
+            border-radius: 12px;
+            padding: 22px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+        }
+
+        .upload-card {
+            max-width: 760px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 220px auto;
+            gap: 14px;
+            align-items: end;
+        }
+
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .field-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        input[type="file"],
+        select {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1px solid #cfd5dc;
+            border-radius: 8px;
+            background: #fff;
+            font-size: 14px;
+        }
+
+        input[type="file"]:focus,
+        select:focus,
+        input:focus {
+            outline: none;
+            border-color: #173772;
+            box-shadow: 0 0 0 3px rgba(23, 55, 114, 0.12);
+        }
+
+        button {
+            border: none;
+            border-radius: 8px;
+            padding: 11px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s ease;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+        }
+
+        form > button[type="submit"] {
+            background: #173772;
+            color: white;
+            min-height: 42px;
+        }
+
+        #salvarRevisao {
+            margin-top: 18px;
+            background: #198754;
+            color: white;
+        }
+
+        #downloads {
+            display: flex;
+            gap: 10px;
+            margin-top: 18px;
+            padding-top: 18px;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        #baixarJson,
+        #baixarCsv,
+        #baixarXlsx {
+            background: #eef2f7;
+            color: #173772;
+            border: 1px solid #d7dde5;
+        }
+
+        #progresso {
+            margin-top: 18px !important;
+            width: 100% !important;
+            max-width: 760px !important;
+            padding: 18px !important;
+            border: 1px solid #e1e5ea !important;
+            border-radius: 10px;
+            background: #ffffff;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
+        }
+
+        #progressoTexto {
+            font-size: 14px;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        #barraProgresso {
+            background: #173772 !important;
+            border-radius: 99px;
+        }
+
+        .section-title {
+            margin: 0 0 14px;
+            font-size: 19px;
+            color: #173772;
+        }
+
+        #visualizacao {
+            margin-top: 24px !important;
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+            gap: 18px;
+            align-items: stretch;
+        }
+
+        .workspace-panel {
+            background: #ffffff;
+            border: 1px solid #e1e5ea;
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+            min-width: 0;
+        }
+
+        #visualizadorPdf {
+            width: 100% !important;
+            height: 650px !important;
+            border: 1px solid #d9dee5 !important;
+            border-radius: 8px;
+            background: #f8fafc;
+        }
+
+        #resultado {
+            overflow-x: auto;
+        }
+
+        #resultado table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 22px;
+            background: white;
+            font-size: 13px;
+        }
+
+        #resultado th {
+            background: #173772;
+            color: white;
+            padding: 10px 8px;
+            text-align: left;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        #resultado td {
+            border: 1px solid #e1e5ea;
+            padding: 7px;
+            vertical-align: middle;
+        }
+
+        #resultado tr:nth-child(even) td {
+            background: #f8fafc;
+        }
+
+        #resultado input {
+            width: 100%;
+            min-width: 70px;
+            border: 1px solid transparent;
+            border-radius: 5px;
+            padding: 7px;
+            font-size: 13px;
+            background: transparent;
+        }
+
+        #resultado input:hover {
+            border-color: #d5dbe3;
+            background: white;
+        }
+
+        #resultado h2,
+        #resultado h3 {
+            color: #173772;
+        }
+
+        #resultado h2 {
+            margin-top: 22px;
+            margin-bottom: 10px;
+        }
+
+        #resultado h3 {
+            margin-top: 16px;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+
+        #avisos > div {
+            border-radius: 8px !important;
+            margin-bottom: 10px !important;
+            font-size: 13px;
+        }
+
+        @media (max-width: 900px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+
+            #visualizadorPdf {
+                height: 500px !important;
+            }
+
+            #downloads {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
 </head>
+
 <body>
 
-    <h1>Quick Filler</h1>
+    <div class="container">
 
-    <button type="button" id="salvarRevisao" style="display: none;">
-        💾 Salvar alterações
-    </button>
+        <header>
+            <h1>Quick Filler</h1>
+            <div class="subtitle">
+                Transcrição e revisão de documentos PDF
+            </div>
+        </header>
 
-    <form method="POST" enctype="multipart/form-data" action="/api/transcrever/">
-        {% csrf_token %}
+        <section class="card upload-card">
 
-        <input
-            type="file"
-            name="arquivo"
-            accept=".pdf"
-            required
+            <form method="POST"
+                  enctype="multipart/form-data"
+                  action="/api/transcrever/">
+
+                {% csrf_token %}
+
+                <div class="form-grid">
+
+                    <div class="field-group">
+                        <label for="arquivo">
+                            Documento PDF
+                        </label>
+
+                        <input
+                            type="file"
+                            id="arquivo"
+                            name="arquivo"
+                            accept=".pdf"
+                            required
+                        >
+                    </div>
+
+                    <div class="field-group">
+                        <label for="tipo">
+                            Tipo de documento
+                        </label>
+
+                        <select
+                            name="tipo"
+                            id="tipo"
+                            required
+                        >
+                            <option value="holerite">
+                                Holerite
+                            </option>
+
+                            <option value="cartao-ponto">
+                                Cartão de ponto
+                            </option>
+                        </select>
+                    </div>
+
+                    <button type="submit">
+                        📤 Enviar PDF
+                    </button>
+
+                </div>
+
+                <div id="downloads" style="display: none;">
+
+                    <button type="button" id="baixarJson">
+                        📄 JSON
+                    </button>
+
+                    <button type="button" id="baixarCsv">
+                        📊 CSV
+                    </button>
+
+                    <button type="button" id="baixarXlsx">
+                        📗 XLSX
+                    </button>
+
+                </div>
+
+            </form>
+
+            <button
+                type="button"
+                id="salvarRevisao"
+                style="display: none;"
+            >
+                💾 Salvar alterações
+            </button>
+
+        </section>
+
+        <div
+            id="progresso"
+            style="display: none;"
         >
 
-        <button type="submit">
-            Enviar PDF
-        </button>
+            <div id="progressoTexto">
+                📤 Enviando documento...
+            </div>
 
-        <div id="downloads" style="display: none;">
-
-            <button type="button" id="baixarJson">
-                📥 JSON
-            </button>
-
-            <button type="button" id="baixarCsv">
-                📥 CSV
-            </button>
-
-            <button type="button" id="baixarXlsx">
-                📥 XLSX
-            </button>
-
-        </div>
-    </form>
-
-    <div
-    id="progresso"
-    style="
-        display: none;
-        margin-top: 15px;
-        padding: 15px;
-        border: 1px solid #ccc;
-        width: 100%;
-        max-width: 600px;
-    "
->
-    <div id="progressoTexto">
-        📤 Enviando documento...
-    </div>
-
-    <div
-        style="
-            width: 100%;
-            height: 10px;
-            background: #eee;
-            margin-top: 10px;
-        "
-    >
-        <div
-            id="barraProgresso"
-            style="
-                width: 0%;
-                height: 100%;
-                background: #4caf50;
-                transition: width 0.3s;
-            "
-        ></div>
-    </div>
-</div>
-
-<div id="visualizacao" style="display: none; margin-top: 20px;">
-
-    <div style="
-        display: flex;
-        gap: 15px;
-        width: 100%;
-        align-items: flex-start;
-    ">
-
-        <!-- PDF -->
-        <div style="
-            flex: 1;
-            min-width: 0;
-        ">
-
-            <h2>📄 Documento</h2>
-
-            <iframe
-                id="visualizadorPdf"
+            <div
                 style="
-                    width: 55%;
-                    height: 550px;
-                    border: 1px solid #ccc;
+                    width: 100%;
+                    height: 10px;
+                    background: #e9edf2;
+                    margin-top: 12px;
+                    border-radius: 99px;
+                    overflow: hidden;
                 "
-            ></iframe>
+            >
+                <div
+                    id="barraProgresso"
+                    style="
+                        width: 0%;
+                        height: 100%;
+                        transition: width 0.3s;
+                    "
+                ></div>
+            </div>
 
         </div>
 
+        <div
+            id="visualizacao"
+            style="display: none;"
+        >
 
-        <!-- DADOS -->
-        <div style="
-            flex: 1;
-            min-width: 0;
-            max-width: 950px;
-            height: 550px;
-            overflow: auto;
-        ">
+            <div class="workspace">
 
-            <h2>📊 Dados extraídos</h2>
+                <section class="workspace-panel">
 
-            <div id="avisos"></div>
+                    <h2 class="section-title">
+                        📄 Documento
+                    </h2>
 
-            <div id="resultado"></div>
+                    <iframe
+                        id="visualizadorPdf"
+                    ></iframe>
+
+                </section>
+
+                <section class="workspace-panel">
+
+                    <h2 class="section-title">
+                        📊 Dados extraídos
+                    </h2>
+
+                    <div id="avisos"></div>
+
+                    <div id="resultado"></div>
+
+                </section>
+
+            </div>
 
         </div>
 
     </div>
 
-</div>
-
+    <!-- MANTENHA AQUI O SEU <script> ATUAL -->
 
 <script>
 
@@ -145,6 +449,7 @@ const barraProgresso =
 
 let dados = null;
 
+let transcricaoId = null;
 
 
 
@@ -258,21 +563,21 @@ form.addEventListener("submit", async function(event) {
 
     const formData = new FormData(form);
 
-    // =========================
-    // API
-    // =========================
+// =========================
+// API
+// =========================
 
-    progressoTexto.textContent =
-    "🔎 Processando documento...";
+progressoTexto.textContent =
+"🔎 Enviando para processamento...";
 
-    barraProgresso.style.width = "40%";
+barraProgresso.style.width = "40%";
 
-    const resposta = await fetch("/api/transcrever/", {
-        method: "POST",
-        body: formData
-    });
+const resposta = await fetch("/api/transcricoes", {
+    method: "POST",
+    body: formData
+});
 
-    if (!resposta.ok) {
+if (!resposta.ok) {
 
     const erro = await resposta.json();
 
@@ -283,6 +588,83 @@ form.addEventListener("submit", async function(event) {
     return;
 }
 
+const transcricao = await resposta.json();
+
+transcricaoId = transcricao.id;
+
+console.log("🆔 ID da transcrição:", transcricaoId);
+
+
+// =========================
+// ACOMPANHAR PROCESSAMENTO
+// =========================
+
+progressoTexto.textContent =
+"⚙️ Processando documento...";
+
+barraProgresso.style.width = "50%";
+
+let concluido = false;
+
+while (!concluido) {
+
+    await new Promise(resolve =>
+        setTimeout(resolve, 1000)
+    );
+
+    const consulta = await fetch(
+        `/api/transcricoes/${transcricaoId}`
+    );
+
+    if (!consulta.ok) {
+
+        const erro = await consulta.json();
+
+        progresso.style.display = "none";
+
+        alert("❌ " + erro.erro);
+
+        return;
+    }
+
+    const estado = await consulta.json();
+
+    console.log("📊 Estado:", estado.status);
+
+    if (estado.status === "processing") {
+
+        progressoTexto.textContent =
+        "⚙️ Processando documento...";
+
+        barraProgresso.style.width = "60%";
+    }
+
+    else if (estado.status === "concluido") {
+
+        progressoTexto.textContent =
+        "📊 Montando resultado...";
+
+        barraProgresso.style.width = "80%";
+
+        dados = estado.value;
+
+        concluido = true;
+    }
+
+    else if (estado.status === "erro") {
+
+        progresso.style.display = "none";
+
+        alert(
+            "❌ " +
+            (estado.error || "Erro ao processar documento.")
+        );
+
+        return;
+    }
+}
+
+
 const arquivo = formData.get("arquivo");
 
 const urlPdf = URL.createObjectURL(arquivo);
@@ -291,12 +673,6 @@ document.getElementById("visualizadorPdf").src = urlPdf;
 
 document.getElementById("visualizacao").style.display = "block";
 
-    dados = await resposta.json();
-
-    progressoTexto.textContent =
-    "📊 Montando resultado...";
-
-    barraProgresso.style.width = "80%";
     
     console.log("🔥 RESPOSTA COMPLETA:", dados);
     console.log("🔥 TIPO:", typeof dados);
@@ -314,6 +690,8 @@ document.getElementById("visualizacao").style.display = "block";
         // =========================
         // PAYROLL
         // =========================
+
+        
 
         if (page.fields) {
 
@@ -390,6 +768,68 @@ document.getElementById("visualizacao").style.display = "block";
             });
 
             resultado.appendChild(tabela);
+
+            // =========================
+// BASES / TOTAIS
+// =========================
+
+if (page.bases && page.bases.length > 0) {
+
+    const tituloBases = document.createElement("h3");
+
+    tituloBases.textContent = "Bases e Totais";
+
+    resultado.appendChild(tituloBases);
+
+    const tabelaBases = document.createElement("table");
+
+    tabelaBases.border = "1";
+
+    tabelaBases.style.marginBottom = "20px";
+
+    tabelaBases.innerHTML = `
+        <thead>
+            <tr>
+                <th>Descrição</th>
+                <th>Valor</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    `;
+
+    const tbodyBases =
+        tabelaBases.querySelector("tbody");
+
+    page.bases.forEach((base, index) => {
+
+        const linhaBase =
+            document.createElement("tr");
+
+        linhaBase.dataset.baseIndex = index;
+
+        linhaBase.innerHTML = `
+            <td>
+                <input
+                    type="text"
+                    value="${base.label || ""}"
+                    data-base-field="label"
+                >
+            </td>
+
+            <td>
+                <input
+                    type="text"
+                    value="${base.value || ""}"
+                    data-base-field="value"
+                >
+            </td>
+        `;
+
+        tbodyBases.appendChild(linhaBase);
+    });
+
+    resultado.appendChild(tabelaBases);
+}
         }
 
 
@@ -492,7 +932,7 @@ document.getElementById("visualizacao").style.display = "block";
 
 document.getElementById(
     "salvarRevisao"
-).addEventListener("click", function() {
+).addEventListener("click", async function() {
 
     document.querySelectorAll("table").forEach(tabela => {
 
@@ -601,119 +1041,66 @@ document.getElementById(
     console.log("💾 REVISÃO SALVA!");
     console.log("🔥 JSON ATUALIZADO:", dados);
 
+try {
 
-});
+    const csrfToken = pegarCsrfToken();
 
-
-document.getElementById(
-    "baixarJson"
-).addEventListener("click", function() {
-
-    const conteudo =
-        JSON.stringify(dados, null, 2);
-
-    const blob = new Blob(
-        [conteudo],
+    const resposta = await fetch(
+        `/api/transcricoes/${transcricaoId}`,
         {
-            type: "application/json"
+            method: "PUT",
+
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": csrfToken
+            },
+
+            body: JSON.stringify({
+            value: dados
+            })
         }
     );
 
-    const url =
-        URL.createObjectURL(blob);
+    if (!resposta.ok) {
 
-    const link =
-        document.createElement("a");
+        const texto = await resposta.text();
 
-    link.href = url;
+        console.error(
+            "❌ Erro ao salvar revisão:",
+            texto
+        );
 
-    link.download =
-        "resultado.json";
+        alert(
+            "❌ Erro ao salvar revisão."
+        );
 
-    link.click();
+        return;
+    }
 
-    URL.revokeObjectURL(url);
+    const resultado = await resposta.json();
 
-});
+    console.log(
+        "✅ Revisão salva na API:",
+        resultado
+    );
 
-
-function escaparCsv(valor) {
-
-    valor =
-        String(valor ?? "");
-
-    return `"${valor.replace(/"/g, '""')}"`;
+    alert("✅ Revisão salva com sucesso!");
 
 }
+catch (erro) {
 
-
-document.getElementById(
-    "baixarCsv"
-).addEventListener("click", function() {
-
-    let linhas = [];
-
-    linhas.push(
-        "Página;Ano;Mês;Código;Descrição;Referência;Valor"
+    console.error(
+        "❌ Erro ao salvar revisão:",
+        erro
     );
 
-
-    dados.pages.forEach(page => {
-
-        if (!page.fields) {
-            return;
-        }
-
-
-        page.fields.forEach(field => {
-
-            linhas.push([
-                page.page,
-                page.year,
-                page.month,
-                field.code,
-                field.label,
-                field.reference,
-                field.value
-            ]
-                .map(escaparCsv)
-                .join(";")
-            );
-
-        });
-
-    });
-
-
-    const conteudo =
-        "\uFEFF" + linhas.join("\n");
-
-
-    const blob = new Blob(
-        [conteudo],
-        {
-            type: "text/csv;charset=utf-8;"
-        }
+    alert(
+        "❌ Não foi possível salvar a revisão."
     );
-
-
-    const url =
-        URL.createObjectURL(blob);
-
-
-    const link =
-        document.createElement("a");
-
-    link.href = url;
-
-    link.download =
-        "resultado.csv";
-
-    link.click();
-
-    URL.revokeObjectURL(url);
+}
 
 });
+
 
 
 function pegarCsrfToken() {
@@ -740,71 +1127,83 @@ function pegarCsrfToken() {
 
 }
 
+document.getElementById(
+    "baixarJson"
+).addEventListener("click", function() {
+
+    window.location.href =
+        `/api/transcricoes/${transcricaoId}/planilha?formato=json`;
+
+});
+
+document.getElementById(
+    "baixarCsv"
+).addEventListener("click", function() {
+
+    window.location.href =
+        `/api/transcricoes/${transcricaoId}/planilha?formato=csv`;
+
+});
 
 document.getElementById(
     "baixarXlsx"
 ).addEventListener("click", async function() {
 
-    const csrfToken =
-        pegarCsrfToken();
+    try {
 
-
-    console.log(
-        "🔐 CSRF:",
-        csrfToken
-    );
-
-
-    const resposta = await fetch(
-        "/api/exportar/xlsx/",
-        {
-            method: "POST",
-
-            headers: {
-                "Content-Type":
-                    "application/json",
-
-                "X-CSRFToken":
-                    csrfToken
-            },
-
-            body: JSON.stringify(dados)
-        }
-    );
-
-
-    if (!resposta.ok) {
-
-        console.error(
-            "❌ Erro ao gerar XLSX:",
-            await resposta.text()
+        const resposta = await fetch(
+            `/api/transcricoes/${transcricaoId}/planilha?formato=xlsx`
         );
 
-        return;
+        if (!resposta.ok) {
 
+            const erro = await resposta.json();
+
+            console.error(
+                "❌ Erro ao gerar XLSX:",
+                erro
+            );
+
+            alert(
+                "❌ " +
+                (erro.erro || "Erro ao gerar XLSX.")
+            );
+
+            return;
+        }
+
+        const blob = await resposta.blob();
+
+        const url =
+            URL.createObjectURL(blob);
+
+        const link =
+            document.createElement("a");
+
+        link.href = url;
+
+        link.download =
+            "resultado.xlsx";
+
+        link.click();
+
+        URL.revokeObjectURL(url);
+
+        console.log(
+            "📊 XLSX baixado pela API!"
+        );
+
+    } catch (erro) {
+
+        console.error(
+            "❌ Erro ao baixar XLSX:",
+            erro
+        );
+
+        alert(
+            "❌ Não foi possível baixar o XLSX."
+        );
     }
-
-
-    const blob =
-        await resposta.blob();
-
-
-    const url =
-        URL.createObjectURL(blob);
-
-
-    const link =
-        document.createElement("a");
-
-    link.href = url;
-
-    link.download =
-        "resultado.xlsx";
-
-    link.click();
-
-
-    URL.revokeObjectURL(url);
 
 });
 

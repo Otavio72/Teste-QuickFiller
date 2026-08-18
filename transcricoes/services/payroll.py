@@ -3,7 +3,7 @@ import io
 from PIL import Image
 import pytesseract
 import re
-import os
+
 
 PAYROLL_INDICADORES_PRINCIPAIS  = [
     "FICHAFINANCEIRA",
@@ -24,9 +24,85 @@ PAYROLL_INDICADORES_SECUNDARIOS = [
     "TOT.RENDIMENTOS",
 ]
 
-#padrao_mes = re.compile(
- #   r"\b[A-ZÇÃÉÊÔ]{3,12}/\d{4}\b"
-#)
+BASES_CORRESPONDENCIAS = {
+    "Remuneração Função Vl. Ref.": "Remuneração Função Vl. Ref.",
+    "Adiantamento 13o.": "Adiantamento 13o.",
+    "Provisão FGTS": "Provisão FGTS",
+    "Proventos Retidos": "Proventos Retidos",
+    "Margem (30%)": "Margem (30%)",
+    "Margem (70%)": "Margem (70%)",
+    "Proventos Líquidos": "Proventos Líquidos",
+    "Consignação": "Consignação",
+    "Proventos Bruto": "Proventos Bruto",
+    "Base I.N.S.S.": "Base INSS",
+    "F.G.T.S. do Mês": "FGTS do Mês",
+    "Base I.R.R.F.": "Base IRRF",
+    "Base I.R.R.F. 13o.": "Base IRRF 13o.",
+    "Dep. I.R.R.F.": "Dep. IRRF",
+    "Base FGTS": "Base FGTS",
+    "Total": "Total",
+    "Líqüido": "Líquido",
+}
+
+def extrair_bases_payroll(linhas):
+
+    bases = []
+
+    i = 0
+
+    while i < len(linhas):
+
+        linha = linhas[i].strip().rstrip(":")
+
+        if linha not in BASES_CORRESPONDENCIAS:
+            i += 1
+            continue
+
+        labels = []
+
+        while i < len(linhas):
+
+            label = linhas[i].strip().rstrip(":")
+
+            if label not in BASES_CORRESPONDENCIAS:
+                break
+
+            labels.append(
+                BASES_CORRESPONDENCIAS[label]
+            )
+
+            i += 1
+
+        valores = []
+
+        while i < len(linhas):
+
+            candidato = linhas[i].strip()
+
+            if re.fullmatch(
+                r"-?\d{1,3}(?:\.\d{3})*,\d{2}",
+                candidato
+            ):
+                valores.append(candidato)
+
+                if len(valores) >= len(labels):
+                    break
+
+            elif valores:
+                break
+
+            i += 1
+
+        for label, valor in zip(labels, valores):
+
+            bases.append({
+                "label": label,
+                "value": valor
+            })
+
+        i += 1
+
+    return bases
 
 def converter_payroll_json(bloco, competencia, pagina):
 
@@ -41,18 +117,6 @@ def converter_payroll_json(bloco, competencia, pagina):
     fields = []
 
     for i, linha in enumerate(linhas):
-
-        # ==================================================
-        # DOC 2
-        # ==================================================
-        # Valor
-        # Código
-        # Descrição
-        #
-        # Ex:
-        # 3.059,94
-        # 010
-        # VENCIMENTO PADRAO-VP
 
         if re.fullmatch(r"\d{3,4}", linha):
 
@@ -76,18 +140,6 @@ def converter_payroll_json(bloco, competencia, pagina):
                     })
 
                     continue
-
-        # ==================================================
-        # DOC 3
-        # ==================================================
-        # Código + descrição
-        # Referência
-        # Valor
-        #
-        # Ex:
-        # 0105 Dias Trabalhados
-        # 30,00
-        # 1.678,61
 
         match = re.match(
             r"^([A-Z0-9/]+)\s+(.+)$",
@@ -137,12 +189,14 @@ def converter_payroll_json(bloco, competencia, pagina):
                     "value": valor
                 })
 
+    bases = extrair_bases_payroll(linhas)
+
     return {
         "page": pagina,
         "year": ano,
         "month": mes,
         "fields": fields,
-        "bases": []
+        "bases": bases
     }
 
 CORRECOES_MESES = {
@@ -186,8 +240,6 @@ CORRECOES_MESES = {
     "DEZEMBRO": "12",
 
 }
-
-
 
 def extrair_competencia_ocr(texto):
 
@@ -361,9 +413,7 @@ def corrigir_competencia(competencia):
             mes
         )
         return f"{mes}/{ano}"
-    print(
-        f"⚠️ Competência não reconhecida: {competencia}"
-    )
+
     return competencia
 
 lancamentos = []
@@ -378,28 +428,11 @@ def extrair_payroll(arquivo):
         filetype="pdf"
     )
 
-    caminho_saida = "payroll_debug.txt"
     texto_completo = ""
 
-    with open(caminho_saida, "w", encoding="utf-8") as arquivo_txt:
-        
-        arquivo_txt.write("=" * 70 + "\n")
-        arquivo_txt.write("📄 TRANSCRIÇÃO PAYROLL\n")
-        arquivo_txt.write("=" * 70 + "\n")
-        arquivo_txt.write(
-            f"📑 Total de páginas: {len(documento)}\n"
-        )
-
-        for numero, pagina in enumerate(documento, start=1):
-
-            print(
-        f"🧪 TESTE — Página {numero} "
-        f"| possui_indicador = {possui_indicador if 'possui_indicador' in locals() else 'ainda não calculado'}"
-    )
+    for numero, pagina in enumerate(documento, start=1):
 
             texto = pagina.get_text()
-
-            
 
             texto_normalizado = texto.upper()
 
@@ -423,14 +456,6 @@ def extrair_payroll(arquivo):
 
             if not possui_indicador:
 
-                print(
-                    f"⚠️ Página {numero} sem indicadores "
-                    "de Payroll. Tentando OCR..."
-                )
-
-                #texto = extrair_com_ocr(pagina)
-                #texto = extrair_com_ocr_especial_doc1(pagina, numero)
-                #texto = extrair_com_ocr_especial_doc4(pagina, numero)
                 dados_ocr = extrair_com_ocr_especial_doc4(
                     pagina,
                     numero
@@ -441,35 +466,23 @@ def extrair_payroll(arquivo):
                     
                 continue
         
-
             texto_completo += texto + "\n"
-            #print(texto_completo)
-        # FOR terminou aqui 👇
-        print("🔥 lancamentos_ocr FINAL:", lancamentos_ocr)
 
-        texto_normalizado = texto_completo.upper()
+    texto_normalizado = texto_completo.upper()
 
-        #blocos = texto_normalizado.split("FOLHA NORMAL")
-
-        print("\n")
-        print("=" * 70)
-        print("🔎 FOLHAS ENCONTRADAS")
-        print("=" * 70)
-        #print(f"Folhas encontradas: {len(blocos) - 1}")
-
-        padrao_mes = re.compile(
+    padrao_mes = re.compile(
     r"(?i)(?:MÊS|MES|MÊS/ANO|MES/ANO|PERÍODO|PERIODO|REFERENCIA|REFERÊNCIA)"
     r"\s*:?\s*\n?\s*"
     r"([A-Z]{3}\s*-\s*\d{2}|\d{2}\s*/\s*\d{4}|[A-ZÇÃÉÊÔ]+/\d{4})"
 )
 
-        competencias_encontradas = list(
+    competencias_encontradas = list(
             padrao_mes.finditer(texto_completo)
         )
 
         # Se não encontrou pelas palavras-chave,
         # tenta localizar diretamente datas vindas do OCR
-        if not competencias_encontradas:
+    if not competencias_encontradas:
 
             padrao_ocr = re.compile(
                 r"\b[A-ZÇÃÉÊÔ]{3,12}\s*/\s*\d{4}\b"
@@ -479,13 +492,9 @@ def extrair_payroll(arquivo):
                 padrao_ocr.finditer(texto_completo)
             )
 
-        competencias = {}
+    competencias = {}
 
-        
-
-        for indice, competencia in enumerate(competencias_encontradas):
-
-            #mes = competencia.group(1).upper()
+    for indice, competencia in enumerate(competencias_encontradas):
 
             mes = corrigir_competencia(
                 competencia.group(1)
@@ -507,49 +516,12 @@ def extrair_payroll(arquivo):
 
             competencias[mes] += "\n" + bloco
 
-
-            print("\n")
-            print("=" * 70)
-            print("🔎 COMPETÊNCIAS ENCONTRADAS")
-            print("=" * 70)
-            print(f"Competências encontradas: {len(competencias)}")
-
-
             for mes, bloco in competencias.items():
 
-                print("\n" + "=" * 70)
-                print(f"📅 COMPETÊNCIA: {mes}")
-                print("=" * 70)
-
-                #print(bloco)
                 lancamentos = extrair_lancamentos(bloco)
-                #lancamentos = extrair_lancamentos_doc3(bloco)
+
                 if not lancamentos:
                     lancamentos = extrair_lancamentos2(bloco)
-
-                arquivo_txt.write("\n\n")
-                arquivo_txt.write("─" * 70 + "\n")
-                arquivo_txt.write(f"📅 COMPETÊNCIA: {mes}")
-                arquivo_txt.write("─" * 70 + "\n\n")
-
-                for lancamento in lancamentos:
-
-                    print(
-                        f"{lancamento['codigo']} | "
-                        f"{lancamento['descricao']} | "
-                        f"{lancamento['valor']}"
-                    )
-
-                arquivo_txt.write(bloco.strip())
-
-                arquivo_txt.write("\n")
-
-        arquivo_txt.write("\n\n")
-        arquivo_txt.write("=" * 70 + "\n")
-        arquivo_txt.write("✅ FIM DA TRANSCRIÇÃO\n")
-        arquivo_txt.write("=" * 70 + "\n")
-
-    print(f"📝 Transcrição salva em: {caminho_saida}")
 
     resultado_json = {
         "pages": []
@@ -571,8 +543,6 @@ def extrair_payroll(arquivo):
         )
 
         resultado_json["pages"].append(pagina_json)
-
-    print(resultado_json)
 
     return resultado_json
 
@@ -631,8 +601,5 @@ def extrair_com_ocr_especial_doc4(pagina, numero):
         "fields": fields,
         "bases": []
     }
-
-    #print("🔥 JSON DOC4:")
-    #print(resultado_json)
 
     return resultado_json

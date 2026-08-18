@@ -6,7 +6,7 @@ from PIL import Image
 import io
 import unicodedata
 from PIL import Image, ImageEnhance, ImageFilter
-import os
+
 
 PAYROLL_INDICADORES_PRINCIPAIS  = [
     "FICHAFINANCEIRA",
@@ -61,32 +61,21 @@ def identificar_tipo(arquivo):
     cabecalho = extrair_cabecalho(arquivo).upper()
     cabecalho = re.sub(r"\s+", "", cabecalho)
 
-    #print("\n========== CABEÇALHO EXTRAÍDO ==========")
-    #print(cabecalho)
-    #print("========================================\n")
-
     for indicador in PAYROLL_INDICADORES_PRINCIPAIS:
         if indicador in cabecalho:
-            print(f"✅ Indicador principal encontrado: {indicador}")
             return "PAYROLL"
 
 
     for indicador in PAYROLL_INDICADORES_SECUNDARIOS:
         if indicador in cabecalho:
-            print(f"✅ Indicador secundário encontrado: {indicador}")
             return "PAYROLL"
 
 
     for indicador in TIME_CARD_INDICADORES_PRINCIPAIS:
         if indicador in cabecalho:
-            print(f"✅ Indicador TIME-CARD encontrado: {indicador}")
             return "TIME-CARD"
 
-    print("⚠️ Texto insuficiente. Tentando OCR...")
-
     return extrair_com_ocr(arquivo)
-
-
 
 
 def extrair_com_ocr(arquivo):
@@ -105,8 +94,6 @@ def extrair_com_ocr(arquivo):
         io.BytesIO(pix.tobytes("png"))
     )
 
-    #imagem.save("debug_ocr.png")
-
     texto = pytesseract.image_to_string(
         imagem,
         lang="por"
@@ -124,10 +111,6 @@ def extrair_com_ocr(arquivo):
 
     texto = re.sub(r"\s+", "", texto)
 
-
-    #print("\n========== OCR INDENTIFICADO==========")
-    #print(texto)
-    #print("==========================\n")
 
     for indicador in PAYROLL_INDICADORES_PRINCIPAIS:
         if indicador in texto:
@@ -189,9 +172,6 @@ def extrair_com_ocr_especial(arquivo):
             ImageFilter.SHARPEN
         )
 
-        # Debug
-        corte_superior.save("debug_superior_processado.png")
-
         texto = pytesseract.image_to_string(
             corte_superior,
             lang="por",
@@ -210,9 +190,6 @@ def extrair_com_ocr_especial(arquivo):
 
         texto = re.sub(r"\s+", "", texto)
 
-        #print("\n========== OCR ESPECIAL ==========")
-        #print(texto)
-        #print("==================================\n")
 
         for indicador in TIME_CARD_INDICADORES_PRINCIPAIS:
             if indicador in texto:
@@ -225,11 +202,8 @@ def extrair_com_ocr_especial(arquivo):
         return "DESCONHECIDO"
 
     finally:
-        if os.path.exists("debug_superior_processado.png"):
-            os.remove("debug_superior_processado.png")
+        ...
 
-        if os.path.exists("debug_superior.png"):
-            os.remove("debug_superior.png")
 
 
 

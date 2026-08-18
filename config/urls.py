@@ -16,12 +16,33 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
-from transcricoes.views import upload_documento, transcrever_api,exportar_xlsx
+from transcricoes.views import upload_documento, exportar_planilha_api ,criar_transcricao_api,healthz,transcricao_api
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("", upload_documento, name="upload_documento"),
-    path("api/transcrever/", transcrever_api, name="transcrever_api"),
-    path("api/exportar/xlsx/", exportar_xlsx,name="exportar_xlsx"),
+
+    path(
+        "api/transcricoes",
+        criar_transcricao_api,
+        name="criar_transcricao_api"
+    ),
+
+    path(
+        "api/transcricoes/<str:transcricao_id>",
+        transcricao_api,
+        name="transcricao_api"
+    ),
+
+    path(
+        "api/transcricoes/<str:transcricao_id>/planilha",
+        exportar_planilha_api,
+        name="exportar_planilha_api"
+    ),
+
+    path("healthz", 
+         healthz, 
+         name="healthz"
+         ),
 ]
 
